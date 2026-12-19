@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAC | Candidate genes and functional enrichment</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#16363e;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1220px,94%);margin:auto}header{background:#103643;color:#fff;padding:28px 0}
+h1{font:clamp(32px,4vw,50px)/1.2 Georgia,serif;margin:9px 0}
+h2,h3,p{margin:0}h2{font-size:21px}h3{font-size:16px}header p{color:#cde4e2}
+small{font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#91e0d1}
+section{background:#fff;border:1px solid #d9e2df;padding:21px;border-radius:11px;margin:18px 0}
+.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between}nav{margin:15px 0}
+button,select,input{padding:7px 11px;border:1px solid #b8ccca;background:white;color:inherit;border-radius:6px;font:inherit;max-width:100%}
+button,select{cursor:pointer}button:hover{border-color:#10796e}button[aria-pressed=true]{background:#11685f;color:#fff;border-color:#11685f}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}
+article{padding:16px;border-radius:7px;background:#edf4f3}article p,.note,footer{font-size:14px;color:#476368}article button,td button{padding:2px 7px;font-size:13px;margin:4px 4px 0 0}
+#summary{background:#143e49;color:white;padding:12px 15px;border-radius:7px;margin-top:12px}
+#summary b{color:#90e4d4}#info{padding:8px 0;color:#386065}
+.scroll{overflow:auto}.table{max-height:420px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:8px;text-align:right;border-bottom:1px solid #dce7e4;white-space:nowrap}
+td:nth-child(2),th:nth-child(2),td:last-child,th:last-child{text-align:left;white-space:normal;min-width:185px}
+td:nth-child(2){width:38%}td:nth-child(2) span{display:block;font-size:12px;color:#59757b}
+th{position:sticky;top:0;background:#e5eeec}tr.focus{background:#fff5e7}
+#chart{min-width:660px}svg{display:block;width:100%;fill:#345863;font:13px system-ui,sans-serif}
+.bar:hover rect{fill:#bd572d}#detail{margin:0 0 12px;background:#eef4f2;padding:10px;border-radius:6px}
+footer{padding:0 0 32px}a{color:#12625b}
+@media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:12px}button,select,input{font-size:14px}nav{gap:6px}}
+</style>
+<header><div><small>OAC organoids &nbsp; / &nbsp; @@MODE@@</small>
+<h1>Candidate genes and biological processes</h1>
+<p>Explore expression across individual libraries, then check which genes support each term. WGD status is unresolved.</p></div></header>
+<main>
+<section>
+<div class="row"><h2>01 &nbsp; Library expression</h2><div class="row">
+<select id="gene" aria-label="Candidate gene"></select>
+<select id="scale" aria-label="Expression units"><option value="2">Counts per million</option><option value="3">Median-ratio CPM</option><option value="1">Raw counts</option></select></div></div>
+<nav id="cohorts" aria-label="Expression cohort"></nav>
+<div id="summary" aria-live="polite"></div>
+<div id="info"></div>
+<div class="scroll"><div id="chart"></div></div>
+<p id="detail" aria-live="polite"></p>
+<p class="note">An asterisk marks a focus gene. Bar heights use log2(1 + value). The orange bar marks a maximum. Grey ticks mark zero counts. Select a bar to see its values. Display IDs match the <a href="../transcriptome/index.html">transcriptome explorer</a>. Archived fold changes use WGD positive versus negative and stay fixed across views.</p>
+</section>
+<section>
+<div class="row"><h2>02 &nbsp; Functional enrichment</h2><select id="family" aria-label="Enrichment analysis">
+<option value="primary">Primary coding list</option><option value="positive">Positive archived effects</option>
+<option value="negative">Negative archived effects</option><option value="broader">Include genes without term coverage</option>
+<option value="stricter">Stage 3 expression threshold</option><option value="all_export">Full archived export</option></select></div>
+<p id="verdict" style="margin-top:10px"></p>
+<div class="grid" id="targets"></div>
+<div class="row"><h3>Terms ranked by raw probability</h3><input id="search" type="search" placeholder="Term, GO ID or gene" aria-label="Filter terms"></div>
+<div class="scroll table"><table><thead><tr><th>Rank</th><th>Process</th><th>Hits / size</th><th>Fold</th><th>Raw p</th><th>BH adjusted</th><th>Genes</th></tr></thead><tbody id="hits"></tbody></table></div>
+<p class="note">Select a gene to inspect its expression. Shaded rows are the two focus terms. All terms enter the Benjamini-Hochberg correction within each analysis. This table includes all hits, the top ten and both focus terms. The CSV files include every term.</p>
+</section>
+<footer>The enrichment menu uses the full count matrix as its expression reference. Switching the library view only changes the expression panel. Repeated genes across related terms do not provide independent confirmation.</footer>
+</main>
+<script>
+@@DATA@@
+const $=id=>document.getElementById(id), fmt=x=>x===null?'n/a':x===0?'0':x<.001?x.toExponential(2):Number(x.toPrecision(3)).toString();
+const names={all:'All libraries',training:'Training subset',rna_marked:'Workbook candidates',overlap:'Overlap'};
+let group='all',current=[];
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const idx=new Map(genes.map((g,i)=>[g[0],i]));
+genes.forEach((g,i)=>$('gene').add(new Option((g[6]==='TRUE'?'* ':'')+g[0],i)));
+function inspect(i){
+ const d=current[i];$('detail').textContent=d[0]+'   /   '+d[1].toLocaleString('en-US')+' counts   /   '+fmt(d[2])+' CPM   /   '+fmt(d[3])+' median-ratio CPM';
+}
+function draw(){
+ const i=+$('gene').value,g=genes[i],k=+$('scale').value,n=views[group].length/genes.length;
+ current=views[group].slice(i*n,(i+1)*n);
+ $('cohorts').innerHTML=Object.keys(views).map(v=>`<button data-set="${v}" aria-pressed="${v===group}">${names[v]} (${views[v].length/genes.length})</button>`).join('');
+ const values=current.map(d=>d[k]),peak=Math.max(...values),sum=values.reduce((a,b)=>a+b,0),best=values.indexOf(peak);
+ const units=$('scale').selectedOptions[0].text;
+ $('summary').innerHTML=`<b>${esc(g[0])}</b> &nbsp; / &nbsp; ${current.filter(d=>d[1]>0).length} of ${n} detected &nbsp; / &nbsp; ${current.filter(d=>d[2]>=1).length} at 1 CPM or more &nbsp; / &nbsp; ${sum?'Peak library accounts for '+(peak/sum*100).toFixed(1)+'% of summed '+units.toLowerCase():'No counts'}`;
+ $('info').textContent=g[3]+'   /   '+(g[1]===null?'Outside the ranked export':('Archived log2 fold change '+(g[1]>0?'+':'')+Number(g[1].toFixed(3))+'   /   archived adjusted p '+fmt(g[2])))+(g[4]&&g[4]!==g[0]?'   /   original symbol '+g[4]:'')+'   /   '+(g[5]==='TRUE'?'In primary query':'Outside primary query');
+ const top=Math.max(1,Math.ceil(Math.log2(1+peak))),w=1060/n;
+ let chart='<svg viewBox="0 0 1140 268" role="img" aria-label="Expression by library">';
+ for(let i=0;i<=4;i++){
+  const y=210-46*i;
+  chart+=`<path d="M58 ${y}H1120" stroke="#d9e6e3"/><text x="48" y="${y+4}" text-anchor="end">${Number((top*i/4).toFixed(2))}</text>`;
+ }
+ values.forEach((v,j)=>{
+  const x=58+w*(j+.5),h=184*Math.log2(1+v)/top,b=Math.min(42,w*.73);
+  chart+=`<g class="bar" data-bar="${j}" style="cursor:pointer"><title>${current[j][0]} / ${fmt(v)}</title><rect x="${x-b/2}" y="${210-Math.max(2,h)}" width="${b}" height="${Math.max(2,h)}" rx="2" fill="${!v?'#98acb0':j===best?'#c65a27':'#138276'}"/><text transform="translate(${x+4},222) rotate(-90)" text-anchor="end">${current[j][0]}</text><path fill="transparent" d="M${x-w/2} 20h${w}v239h-${w}Z"/></g>`;
+ });
+ $('chart').innerHTML=chart+'</svg>';inspect(best);
+}
+function buttons(s){
+ return s?s.split(' ').map(g=>idx.has(g)?`<button data-gene="${idx.get(g)}">${esc(g)}</button>`:esc(g)).join(''):'No overlap';
+}
+function enrich(){
+ const a=terms[$('family').value],q=$('search').value.toLowerCase().trim();
+ $('verdict').textContent=`${a[0][9]} query genes among ${a[0][10].toLocaleString('en-US')} eligible genes. ${a.filter(x=>x[7]<.05).length} of ${total.toLocaleString('en-US')} terms pass adjusted p < 0.05.`;
+ $('targets').innerHTML=focus.map(id=>a.find(x=>x[0]===id)).map(t=>`<article><h3>${esc(t[1])}</h3><p>${t[0]} &nbsp; / &nbsp; Rank ${t[2]} &nbsp; / &nbsp; Adjusted p ${fmt(t[7])}</p>${buttons(t[8])}</article>`).join('');
+ $('hits').innerHTML=a.filter(x=>[x[0],x[1],x[8]].join(' ').toLowerCase().includes(q)).map(t=>`<tr class="${focus.includes(t[0])?'focus':''}"><td>${t[2]}</td><td>${esc(t[1])}<span>${t[0]}</span></td><td>${t[4]} / ${t[3]}</td><td>${fmt(t[5])}</td><td>${fmt(t[6])}</td><td>${fmt(t[7])}</td><td>${buttons(t[8])}</td></tr>`).join('')||'<tr><td colspan="7">No displayed terms match.</td></tr>';
+}
+$('gene').onchange=$('scale').onchange=draw;$('family').onchange=enrich;$('search').oninput=enrich;
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-set],[data-gene],[data-bar]');if(!t)return;
+ if(t.dataset.set){group=t.dataset.set;draw()}
+ if(t.dataset.gene){$('gene').value=t.dataset.gene;draw();$('gene').focus()}
+ if(t.dataset.bar)inspect(+t.dataset.bar);
+});
+draw();enrich();
+</script></html>

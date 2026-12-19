@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAC | Transcriptome explorer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f1;color:#14323b;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#103643;color:white;padding:32px 0 26px}
+main,.wrap{width:min(1240px,94%);margin:auto}
+h1,h2,p{margin:0}h1{font:clamp(32px,4vw,52px)/1.2 Georgia,serif;margin:10px 0}
+h2{font-size:19px;letter-spacing:-.4px}
+header p{color:#cee2e2}
+small{font-weight:650;letter-spacing:1.8px;text-transform:uppercase;color:#85e0cc}
+nav,.row,.key{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{padding:20px 0}button,select{font:inherit;background:white;color:inherit;border:1px solid #bdcecf;padding:7px 12px;border-radius:6px;cursor:pointer}
+[aria-pressed=true]{background:#116960;border-color:#116960;color:white}
+.statistics{display:grid;grid-template-columns:repeat(4,1fr);background:#e3edeb;border-radius:10px;margin-bottom:16px}
+.statistics div{padding:14px 20px}strong{display:block;font-size:27px;letter-spacing:-1px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+section{min-width:0;background:white;border-radius:10px;border:1px solid #dae4e1;padding:18px}
+.row{justify-content:space-between}.note,section p,footer{color:#4a656b;font-size:14px}
+svg{width:100%;display:block;font:12px system-ui,sans-serif;fill:#36575d}
+circle,.cell,tbody tr{cursor:pointer}circle:hover{stroke:#0a222c;stroke-width:3}
+.key{font-size:13px;gap:14px;margin:12px 0}
+.detail{background:#103643;color:#fff;padding:12px 18px;margin-bottom:16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.detail select{color:#163e44}
+.scroll{overflow:auto;max-height:490px;margin:14px 0}
+table{border-collapse:collapse;font-size:13px;width:100%;white-space:nowrap}
+td:last-child{white-space:normal;min-width:110px}th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #dfebe8}
+th{position:sticky;top:0;background:#e6f0ef}td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}
+tr.active{background:#d7eee8}tbody tr:hover{background:#f7eacf}
+footer{padding:6px 0 30px}
+@media(max-width:850px){.pair{grid-template-columns:1fr}.statistics{grid-template-columns:1fr 1fr}section{padding:12px}}
+</style>
+<header><div class="wrap"><small>OAC organoids &nbsp; / &nbsp; RNA sequencing &nbsp; / &nbsp; @@MODE@@</small>
+<h1>Transcriptome explorer</h1>
+<p>Compare library composition and expression patterns. Each view refits the analysis without using WGD labels.</p></div></header>
+<main>
+<nav id="views" aria-label="Library sets"></nav>
+<div class="statistics" id="stats"></div>
+<div class="detail"><label>Inspect &nbsp; <select id="library"></select></label><span id="detail" aria-live="polite"></span></div>
+<div class="pair">
+<section><div class="row"><h2>Expression structure</h2><select aria-label="PCA method" id="method">
+<option value="">Filtered genes</option><option value="variable_">Most variable genes</option><option value="ratio_">Median ratios</option></select></div>
+<div id="pc"></div><div class="key" id="legend"></div><p id="sensitivity"></p></section>
+<section><div class="row"><h2>Library composition</h2><select id="compositionAxis" aria-label="Composition comparison"><option value="pc">Filtered PC1</option><option value="depth">Library depth</option></select></div>
+<div id="composition"></div><p id="depth"></p></section>
+</div>
+<div class="pair">
+<section><h2>Sample similarity</h2><p>Average-linkage clustering of filtered log expression. Select a cell for a pair.</p><div id="heat"></div>
+<p id="pairinfo" aria-live="polite"></p></section>
+<section><h2>Review queue</h2><p>Flags appear first. No library is excluded. IDs follow count matrix order.</p>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Counts</th><th>Detected</th><th>Top 10</th><th>Median r</th><th>Flags</th></tr></thead><tbody id="records"></tbody></table></div>
+<p>Flags use a three-MAD screen within this view for unusual log depth, low detection, high concentration or low median correlation.</p></section>
+</div>
+<footer>Counts are gene-level totals. Detected genes have at least one count. Top 10 is the share of all counts in the ten most abundant genes. The heatmap always uses Pearson correlation on log2(1 + CPM). The PCA menu changes the expression plot only. Library identifiers are available in the local sample crosswalk.</footer>
+</main>
+<script>
+const data=@@DATA@@;
+const el=id=>document.getElementById(id), pct=x=>(100*x).toFixed(1)+'%', fmt=x=>x.toLocaleString('en-US');
+const titles={all:'All libraries',training:'Training subset',rna_marked:'Workbook candidates',overlap:'Overlap'};
+const colors={PR:'#ca5b2c',WTSI:'#087a75',ExampleA:'#ca5b2c',ExampleB:'#087a75'};
+let view='all', chosen='', pair=null;
+const svg=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}">${body}</svg>`;
+const text=(x,y,str,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}">${str}</text>`;
+function scatter(rows,x,y,xlab,ylab){
+ const range=f=>{const a=rows.map(f),lo=Math.min(...a),hi=Math.max(...a),pad=(hi-lo||1)*.09;return [lo-pad,hi+pad]};
+ let [x0,x1]=range(x),[y0,y1]=range(y);
+ if(ylab.startsWith('Top 10')){if(xlab.startsWith('Library'))x0=0;y0=0;y1=Math.min(100,y1)}
+ const px=d=>70+445*(x(d)-x0)/(x1-x0),py=d=>275-245*(y(d)-y0)/(y1-y0);
+ let s='';
+ for(let i=0;i<=4;i++){
+  const xx=70+i*445/4, yy=275-i*245/4;
+  s+=`<path d="M${xx} 30V275M70 ${yy}H515" stroke="#deebea"/>`;
+  const label=n=>Number(n.toPrecision(3)).toLocaleString('en-US',{maximumSignificantDigits:3});
+  s+=text(xx,294,label(x0+i*(x1-x0)/4))+text(62,yy+4,label(y0+i*(y1-y0)/4),'end');
+ }
+ s+=text(290,320,xlab)+text(70,17,ylab,'start');
+ for(const d of [...rows].sort((a,b)=>(a.id===chosen)-(b.id===chosen))){
+  const active=d.id===chosen;
+  s+=`<circle data-id="${d.id}" cx="${px(d)}" cy="${py(d)}" r="${active?7:5}" stroke="${active?'#132f39':'white'}" stroke-width="${active?3:1}" fill="${colors[d.group]||'#67669b'}"><title>${d.id} / ${d.group}</title></circle>`;
+  if(active)s+=text(px(d),py(d)-12,d.id);
+ }
+ return svg(550,338,s);
+}
+function heat(o){
+ const a=o.rows,n=a.length,step=392/n,positions=a.map(d=>102+(d.cluster_order-.5)*step);
+ const min=Math.min(...o.cor.flat()),nodes=positions.map(y=>[94,y]);
+ let s='',peak=Math.max(...o.merges.map(m=>m[2]),1e-8);
+ const node=k=>k<0?nodes[-k-1]:nodes[n+k-1];
+ for(const [l,r,h] of o.merges){
+  const [x1,y1]=node(l),[x2,y2]=node(r),x=94-h/peak*86;
+  nodes.push([x,(y1+y2)/2]);s+=`<path d="M${x1} ${y1}H${x}V${y2}H${x2}" stroke="#57747c" fill="none"/>`;
+ }
+ const fill=r=>`hsl(178,60%,${96-74*(r-min)/(1-min||1)}%)`;
+ for(let i=0;i<n;i++){
+  const pos=positions[i],id=a[i].id;
+  for(let j=0;j<n;j++){
+   const r=o.cor[i][j],title=id+' / '+a[j].id+'   r = '+r.toFixed(3);
+   s+=`<rect class="cell" data-id="${id}" data-pair="${title}" x="${positions[j]-step/2}" y="${pos-step/2}" width="${step+.15}" height="${step+.15}" fill="${fill(r)}"><title>${title}</title></rect>`;
+  }
+  if(id===chosen||n<26||(a[i].cluster_order%4===0 && Math.abs(pos-positions[a.findIndex(d=>d.id===chosen)])>14))s+=text(501,pos+4,id,'start')+`<text transform="translate(${pos+4},94) rotate(-90)">${id}</text>`;
+ }
+ const q=positions[a.findIndex(d=>d.id===chosen)]-step/2;
+ s+=`<path d="M102 ${q}h392v${step}h-392Z M${q} 102v392h${step}v-392Z" stroke="#da682b" stroke-width="1.6" pointer-events="none" fill="none"/>`;
+ for(let i=0;i<100;i++)s+=`<rect x="${106+i*3}" y="25" width="3.2" height="10" fill="${fill(min+(1-min)*i/99)}"/>`;
+ return svg(550,510,s+text(97,35,min.toFixed(2),'end')+text(415,35,'1.00  Pearson r','start'));
+}
+function draw(){
+ const o=data[view],a=o.rows,b=o.summary;
+ if(!a.some(d=>d.id===chosen))chosen=a[0].id;
+ const d=a.find(z=>z.id===chosen);
+ el('views').innerHTML=Object.keys(data).map(k=>`<button data-view="${k}" aria-pressed="${view===k}">${titles[k]} (${data[k].rows.length})</button>`).join('');
+ el('stats').innerHTML=[['Libraries',a.length],['Filtered genes',fmt(b.genes)],['Median pairwise r',b.median_pair_r.toFixed(3)],['Flagged for review',b.review]].map(([label,val])=>`<div>${label}<strong>${val}</strong></div>`).join('');
+ el('library').innerHTML=a.map(r=>`<option ${r.id===chosen?'selected':''}>${r.id}</option>`).join('');
+ el('detail').textContent=`${d.group}   /   ${fmt(d.depth)} counts   /   ${fmt(d.detected)} detected   /   ${pct(d.top10_fraction)} in top 10   /   ${d.review||'No flags'}`;
+ el('method').options[2].disabled=b.ratio_pc1===null;
+ el('method').options[1].text='Top '+b.variable_genes+' by variance';
+ if(el('method').selectedOptions[0].disabled)el('method').value='';
+ const m=el('method').value;
+ el('pc').innerHTML=scatter(a,r=>r[m+'PC1'],r=>r[m+'PC2'],'PC1  /  '+pct(b[m+'pc1']),'PC2  /  '+pct(b[m+'pc2']));
+ el('legend').innerHTML=[...new Set(a.map(r=>r.group))].map(g=>`<b style="color:${colors[g]}">&#9679; ${g}</b>`).join('')+'<span>Header family</span>';
+ const rho=m==='ratio_'?b.ratio_distance_rho:b.pc_distance_rho;
+ el('sensitivity').textContent=m?'Rank correlation of 2D distances with the filtered PCA: '+(rho===null?'unavailable':rho.toFixed(3))+'.':'Genes reach 1 CPM in at least '+b.min_libraries+' libraries. PCA uses centred log2(1 + CPM).';
+ const deep=Math.max(...a.map(r=>r.depth))>=1e6;
+ const depth=el('compositionAxis').value==='depth';
+ el('composition').innerHTML=scatter(a,r=>depth?r.depth/(deep?1e6:1):r.PC1,r=>r.top10_fraction*100,depth?(deep?'Library counts (millions)':'Library counts'):'PC1 from filtered genes','Top 10 share (%)');
+ const rhoShare=b.concentration_pc1_rho;
+ el('depth').textContent=(depth?'Detected genes range from '+fmt(Math.min(...a.map(r=>r.detected)))+' to '+fmt(Math.max(...a.map(r=>r.detected)))+'. Depth uses all genes before filtering.':'Spearman correlation between filtered PC1 and top 10 share: '+(rhoShare===null?'unavailable':rhoShare.toFixed(3))+'.')+' Select a point to inspect that library across views.';
+ el('heat').innerHTML=heat(o);el('pairinfo').textContent=pair||'Darker cells indicate stronger correlation. The scale adapts to each view.';
+ el('records').innerHTML=[...a].sort((a,b)=>Boolean(b.review)-Boolean(a.review)).map(r=>`<tr data-id="${r.id}" class="${r.id===chosen?'active':''}"><td>${r.id}</td><td>${fmt(r.depth)}</td><td>${fmt(r.detected)}</td><td>${pct(r.top10_fraction)}</td><td>${r.median_r.toFixed(3)}</td><td>${r.review||'&mdash;'}</td></tr>`).join('');
+}
+document.addEventListener('click',e=>{
+ const target=e.target.closest('[data-view],[data-id]');if(!target)return;
+ if(target.dataset.view)view=target.dataset.view;
+ if(target.dataset.id)chosen=target.dataset.id;
+ pair=target.dataset.pair;draw();
+});
+el('compositionAxis').onchange=draw;el('method').onchange=draw;el('library').onchange=e=>{chosen=e.target.value;pair=null;draw()};draw();
+</script></html>

@@ -1,0 +1,20 @@
+folder,role,files,handling,interpretation
+root,Archive guide,1,inventory,Orientation only
+00_project_overview,Preservation notes,2,inventory,Prior assumptions checked against current inputs
+01_admin,Coursework and collaboration records,12,excluded,Meeting notes inform provenance only
+02_research_context,Articles and training and reference tables,10,excluded,Background material with separate authorship
+03_data,GRCh37 probe profiles,2,reconstruct,Previously segmented log ratios
+03_data,Archived autosomal segment table,1,validate,One benchmark
+03_data,GRCh38 labelled RNA counts,1,validate,49 libraries
+03_data,FPKM matrix,1,validate,25 columns
+03_data,Training count matrix,1,validate,41 features by 25 columns
+03_data,Ranked CSV and annotated workbooks,3,validate,One capped export and two annotations
+03_data,Sample annotation workbook,1,validate,Incomplete WGD labels
+03_data,Difficult model selection workbook,1,fingerprint,Five uncertain cases
+03_data,Driver and variant processing reports,2,fingerprint,No definitive final cohort
+04_analysis,Legacy R Markdown,3,fingerprint,One main workflow and two exploratory notebooks
+05_results,ABSOLUTE plots,6,fingerprint,Partial selection evidence
+06_deliverables,Reports and scientific communications,15,fingerprint,Historical claims
+07_assets_and_drafts,Design assets and drafts,7,excluded,No analytical inputs
+08_archive,Duplicate exports and working remnants,6,excluded,Four duplicate PDFs plus two remnants
+09_private_nonportfolio,Personal and infrastructure material,4,excluded,Contents outside reconstruction scope

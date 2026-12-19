@@ -1,0 +1,49 @@
+name: Portfolio checks
+on:
+  push:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify reviewed content before installing dependencies
+        run: |
+          python -B publication/release.py
+          python -B tests/test_release.py
+      - name: Prepare test environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y r-base
+          python -m pip install -r requirements-private.txt
+          npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          echo "NODE_PATH=$RUNNER_TEMP/tools/node_modules" >> "$GITHUB_ENV"
+          echo "OAC_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+          Rscript --version
+      - name: Exercise fictional data and regression checks
+        env:
+          LC_ALL: C
+        run: |
+          Rscript --vanilla scripts/demo.R
+          Rscript --vanilla tests/run.R
+          python -B tests/test_private.py
+      - name: Test browser features and verify unchanged files
+        run: |
+          node publication/test-site.cjs
+          python -B publication/release.py
+          git diff --exit-code

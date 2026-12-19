@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAC | Transcriptome explorer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f1;color:#14323b;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#103643;color:white;padding:32px 0 26px}
+main,.wrap{width:min(1240px,94%);margin:auto}
+h1,h2,p{margin:0}h1{font:clamp(32px,4vw,52px)/1.2 Georgia,serif;margin:10px 0}
+h2{font-size:19px;letter-spacing:-.4px}
+header p{color:#cee2e2}
+small{font-weight:650;letter-spacing:1.8px;text-transform:uppercase;color:#85e0cc}
+nav,.row,.key{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{padding:20px 0}button,select{font:inherit;background:white;color:inherit;border:1px solid #bdcecf;padding:7px 12px;border-radius:6px;cursor:pointer}
+[aria-pressed=true]{background:#116960;border-color:#116960;color:white}
+.statistics{display:grid;grid-template-columns:repeat(4,1fr);background:#e3edeb;border-radius:10px;margin-bottom:16px}
+.statistics div{padding:14px 20px}strong{display:block;font-size:27px;letter-spacing:-1px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+section{min-width:0;background:white;border-radius:10px;border:1px solid #dae4e1;padding:18px}
+.row{justify-content:space-between}.note,section p,footer{color:#4a656b;font-size:14px}
+svg{width:100%;display:block;font:12px system-ui,sans-serif;fill:#36575d}
+circle,.cell,tbody tr{cursor:pointer}circle:hover{stroke:#0a222c;stroke-width:3}
+.key{font-size:13px;gap:14px;margin:12px 0}
+.detail{background:#103643;color:#fff;padding:12px 18px;margin-bottom:16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.detail select{color:#163e44}
+.scroll{overflow:auto;max-height:490px;margin:14px 0}
+table{border-collapse:collapse;font-size:13px;width:100%;white-space:nowrap}
+td:last-child{white-space:normal;min-width:110px}th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #dfebe8}
+th{position:sticky;top:0;background:#e6f0ef}td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}
+tr.active{background:#d7eee8}tbody tr:hover{background:#f7eacf}
+footer{padding:6px 0 30px}
+@media(max-width:850px){.pair{grid-template-columns:1fr}.statistics{grid-template-columns:1fr 1fr}section{padding:12px}}
+*{box-sizing:border-box;border-radius:0!important;box-shadow:none!important}
+body,header,main,section,article,.statistics,.detail,#summary,button,select,input,th,td,tbody tr{color:black;background:white}
+body,svg,button,input,select{font-family:"Times New Roman",serif}
+body{font-size:18px}
+header{border-bottom:2px solid black;padding:22px 0}
+header p,header small,#summary b,#info,.note,section p,article p,footer,.detail select,td:nth-child(2) span,a,small{color:black}
+section,article,.statistics,.detail,#summary,button,select,input,td,th{border:1px solid black}
+button,select,input{min-height:42px;max-width:100%;font-size:17px}
+[aria-pressed=true],button[aria-pressed=true]{background:white;color:black;border:1px solid black;box-shadow:inset 0 -4px #7234ce!important;font-weight:bold}
+tr.active td,tr.focus td,button:hover{background:#eee}
+table,section p,.note,footer,article p{font-size:16px}
+svg{fill:black;border:1px solid black}
+:focus-visible{outline:3px solid #802ed0;outline-offset:2px}
+.toplinks{display:flex;flex-wrap:wrap;gap:20px;padding:0 0 18px}
+.toplinks a{font-weight:bold}
+section,.pair,.grid,.row,article,.scroll{min-width:0}
+h1{font-family:"Times New Roman",serif;font-weight:bold}
+#summary,.detail{overflow-wrap:anywhere}
+#chart svg{font-size:15px}
+#pc,#composition,#heat{overflow:auto}
+#pc svg,#composition svg,#heat svg{min-width:440px}
+#heat .cell:focus,.bar:focus rect,circle:focus{stroke:black;stroke-width:3}
+#hits button,article button{font-size:16px}
+@media(max-width:680px){
+body{font-size:17px}
+main,.wrap,header>div{max-width:94%}
+.detail,.statistics div,section{padding:10px}
+nav{gap:6px}
+.row{flex-wrap:wrap}
+button,select,input{font-size:16px}
+h1{font-size:32px}
+.statistics strong{font-size:22px}
+}</style>
+<header><div class="wrap"><nav class="toplinks"><a href="index.html">← Study slides</a><a href="genes.html">Gene explorer →</a></nav><small>OAC organoids &nbsp; / &nbsp; RNA sequencing &nbsp; / &nbsp; Synthetic example</small>
+<h1>Transcriptome explorer</h1>
+<p>Choose a library or select a dot. Find the same library in both plots. Change the gene set to see which neighbours stay close. Use arrow keys inside the similarity grid and Enter to compare a pair.</p><p><strong>Fictional data.</strong> These are practice results. Scroll across wide plots and tables.</p></div></header>
+<main>
+<nav id="views" aria-label="Library sets"></nav>
+<div class="statistics" id="stats"></div>
+<div class="detail"><label>Inspect &nbsp; <select id="library"></select></label><span id="detail" aria-live="polite"></span></div>
+<div class="pair">
+<section><div class="row"><h2>Expression structure</h2><select aria-label="PCA method" id="method">
+<option value="">Filtered genes</option><option value="variable_">Most variable genes</option><option value="ratio_">Median ratios</option></select></div>
+<div id="pc"></div><div class="key" id="legend"></div><p id="sensitivity"></p></section>
+<section><div class="row"><h2>Library composition</h2><select id="compositionAxis" aria-label="Composition comparison"><option value="pc">Filtered PC1</option><option value="depth">Library depth</option></select></div>
+<div id="composition"></div><p id="depth"></p></section>
+</div>
+<div class="pair">
+<section><h2>Sample similarity</h2><p>Average-linkage clustering of filtered log expression. Select a cell for a pair.</p><div id="heat"></div>
+<p id="pairinfo" aria-live="polite"></p></section>
+<section><h2>Review queue</h2><p>Flags appear first. No library is excluded. IDs follow count matrix order.</p>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Counts</th><th>Detected</th><th>Top 10</th><th>Median r</th><th>Flags</th></tr></thead><tbody id="records"></tbody></table></div>
+<p>Flags use a three-MAD screen within this view for unusual log depth, low detection, high concentration or low median correlation.</p></section>
+</div>
+<footer>Counts are gene-level totals. Detected genes have at least one count. Top 10 is the share of all counts in the ten most abundant genes. The heatmap always uses Pearson correlation on log2(1 + CPM). The PCA menu changes the expression plot only. Library identifiers are available in the local sample crosswalk.</footer>
+</main>
+<script>
+const data={all:{summary:{libraries:12,min_libraries:3,genes:720,pc1:0.2838758378,pc2:0.192979576934,depth_pc1_rho:0.846153846154,concentration_pc1_rho:0.664335664336,detection_pc1_rho:0.469991072672,ratio_concentration_rho:-0.342657342657,family_pc1_fraction:0.189769056427,median_pair_r:0.874547998575,common_genes:593,ratio_pc1:0.275593377588,ratio_pc2:0.155813646632,ratio_distance_rho:0.907817555579,variable_genes:500,variable_pc1:0.248154614587,variable_pc2:0.200192935459,pc_distance_rho:0.976578645235,review:1},rows:[{id:"L01",group:"ExampleA",depth:670173,detected:699,median_r:0.757149966939,top10_fraction:0.71984099628,review:"concentration / similarity",cluster_order:1,PC1:51.1525486388,PC2:8.83728360948,variable_PC1:43.059959573,variable_PC2:15.4653953581,ratio_PC1:41.8920602303,ratio_PC2:21.5494990281},{id:"L02",group:"ExampleA",depth:189747,detected:695,median_r:0.851836869053,top10_fraction:0.0622460434157,review:"",cluster_order:3,PC1:-9.5898148473,PC2:23.2196773826,variable_PC1:-15.1732155027,variable_PC2:20.3413700072,ratio_PC1:10.6002545925,ratio_PC2:-19.8258430697},{id:"L03",group:"ExampleA",depth:352740,detected:691,median_r:0.884375060787,top10_fraction:0.0927963939445,review:"",cluster_order:4,PC1:6.8603231941,PC2:9.04274041678,variable_PC1:2.71333384533,variable_PC2:12.9405517579,ratio_PC1:7.33390437355,ratio_PC2:-15.4465389538},{id:"L04",group:"ExampleA",depth:191019,detected:691,median_r:0.841508102631,top10_fraction:0.0622241766526,review:"",cluster_order:2,PC1:-5.87258685285,PC2:26.6034478592,variable_PC1:-11.3836679317,variable_PC2:24.9259620859,ratio_PC1:14.8110903411,ratio_PC2:-19.3981940461},{id:"L05",group:"ExampleB",depth:48278,detected:689,median_r:0.872201621578,top10_fraction:0.0808235635279,review:"",cluster_order:6,PC1:-14.303760179,PC2:-3.30105638553,variable_PC1:-11.6461885772,variable_PC2:-7.22601174961,ratio_PC1:-9.73347262304,ratio_PC2:1.2224338103},{id:"L06",group:"ExampleB",depth:101944,detected:695,median_r:0.890620446483,top10_fraction:0.108500745507,review:"",cluster_order:10,PC1:5.89101170199,PC2:-18.3179477812,variable_PC1:9.03034376228,variable_PC2:-14.9272364404,ratio_PC1:-12.4358446669,ratio_PC2:5.84796355136},{id:"L07",group:"ExampleB",depth:48479,detected:703,median_r:0.889081545022,top10_fraction:0.0792920646053,review:"",cluster_order:8,PC1:-11.0542101062,PC2:-0.90443979939,variable_PC1:-8.44306938704,variable_PC2:-3.94070856308,ratio_PC1:-4.87832641242,ratio_PC2:5.30857697272},{id:"L08",group:"ExampleB",depth:101370,detected:705,median_r:0.890694579664,top10_fraction:0.107369044096,review:"",cluster_order:11,PC1:5.8716529746,PC2:-18.0504742884,variable_PC1:8.80664727239,variable_PC2:-14.7306516137,ratio_PC1:-12.0175356904,ratio_PC2:5.60539194235},{id:"L09",group:"ExampleB",depth:102409,detected:695,median_r:0.896374008379,top10_fraction:0.106103955707,review:"",cluster_order:12,PC1:4.42595833633,PC2:-17.9965786865,variable_PC1:6.9284958878,variable_PC2:-14.9621616216,ratio_PC1:-13.9484012664,ratio_PC2:1.2464652014},{id:"L10",group:"ExampleB",depth:48264,detected:685,median_r:0.863777159276,top10_fraction:0.0811370793967,review:"",cluster_order:5,PC1:-11.3000746188,PC2:-2.46123491765,variable_PC1:-7.97605074364,variable_PC2:-5.40431742396,ratio_PC1:-7.35877371276,ratio_PC2:3.96215386745},{id:"L11",group:"ExampleB",depth:48401,detected:699,median_r:0.890598526044,top10_fraction:0.0826015991405,review:"",cluster_order:9,PC1:-10.4711995153,PC2:-3.61343487809,variable_PC1:-7.24162230824,variable_PC2:-6.4760012099,ratio_PC1:-6.43622610935,ratio_PC2:7.28753121886},{id:"L12",group:"ExampleB",depth:47980,detected:690,median_r:0.874226317734,top10_fraction:0.0810962901209,review:"",cluster_order:7,PC1:-11.6098487263,PC2:-3.05798253124,variable_PC1:-8.67496589036,variable_PC2:-6.00619058677,ratio_PC1:-7.82872905626,ratio_PC2:2.64056047706}],cor:[[1,0.7749987457,0.8117171969,0.7915503629,0.7207800093,0.7549822417,0.7639260436,0.7571499669,0.7413034845,0.739767661,0.7615954288,0.7369359659],[0.7749987457,1,0.911726195,0.8871052716,0.8507579027,0.8439234885,0.8534328031,0.8518368691,0.8528551177,0.8361718318,0.8563178397,0.8422700697],[0.8117171969,0.911726195,1,0.8971257566,0.8597608795,0.8906204465,0.8843750608,0.8932501783,0.8927360284,0.8564503326,0.8758230764,0.8742263177],[0.7915503629,0.8871052716,0.8971257566,1,0.8252739527,0.8427630958,0.8465800481,0.8318384025,0.8425347541,0.8415081026,0.8354504726,0.830021188],[0.7207800093,0.8507579027,0.8597608795,0.8252739527,1,0.88653623,0.8905238921,0.8906945797,0.8963740084,0.8621437839,0.8748696794,0.8722016216],[0.7549822417,0.8439234885,0.8906204465,0.8427630958,0.88653623,1,0.9099871757,0.93953897,0.9247071388,0.8934785914,0.9203877035,0.8875298077],[0.7639260436,0.8534328031,0.8843750608,0.8465800481,0.8905238921,0.9099871757,1,0.9067482538,0.903482914,0.8800067223,0.9040748065,0.889081545],[0.7571499669,0.8518368691,0.8932501783,0.8318384025,0.8906945797,0.93953897,0.9067482538,1,0.9411613298,0.8820087175,0.9144587249,0.8823993469],[0.7413034845,0.8528551177,0.8927360284,0.8425347541,0.8963740084,0.9247071388,0.903482914,0.9411613298,1,0.885358818,0.9019336852,0.8991788641],[0.739767661,0.8361718318,0.8564503326,0.8415081026,0.8621437839,0.8934785914,0.8800067223,0.8820087175,0.885358818,1,0.8913348912,0.8637771593],[0.7615954288,0.8563178397,0.8758230764,0.8354504726,0.8748696794,0.9203877035,0.9040748065,0.9144587249,0.9019336852,0.8913348912,1,0.890598526],[0.7369359659,0.8422700697,0.8742263177,0.830021188,0.8722016216,0.8875298077,0.889081545,0.8823993469,0.8991788641,0.8637771593,0.890598526,1]],merges:[[-8,-9,0.0588386702],[-6,1,0.06787694562],[-11,2,0.08773996213],[-2,-3,0.08827380502],[-7,3,0.0939267125],[-4,4,0.1078844859],[-12,5,0.110242382],[-5,7,0.1147999981],[-10,8,0.1202701881],[6,9,0.1453842392],[-1,10,0.2404811721]]},training:{summary:{libraries:8,min_libraries:2,genes:720,pc1:0.398498434755,pc2:0.175750093717,depth_pc1_rho:0.880952380952,concentration_pc1_rho:0.761904761905,detection_pc1_rho:0.491026767384,ratio_concentration_rho:-0.0952380952381,family_pc1_fraction:0.601958152115,median_pair_r:0.885947523958,common_genes:613,ratio_pc1:0.393949437645,ratio_pc2:0.153809790398,ratio_distance_rho:0.746579091407,variable_genes:500,variable_pc1:0.391759281146,variable_pc2:0.168230488777,pc_distance_rho:0.970443349754,review:1},rows:[{id:"L01",group:"ExampleA",depth:670173,detected:699,median_r:0.754982241661,top10_fraction:0.71984099628,review:"concentration / similarity",cluster_order:1,PC1:49.3690029304,PC2:-10.5674349922,variable_PC1:47.8311920495,variable_PC2:8.08971438188,ratio_PC1:46.2677433794,ratio_PC2:-4.35433518491},{id:"L03",group:"ExampleA",depth:352740,detected:691,median_r:0.884375060787,top10_fraction:0.0927963939445,review:"",cluster_order:3,PC1:4.62183359175,PC2:2.33934185927,variable_PC1:1.89683287457,variable_PC2:-9.76499436032,ratio_PC1:4.81593202605,ratio_PC2:24.9584817063},{id:"L05",group:"ExampleB",depth:48278,detected:689,median_r:0.886536229964,top10_fraction:0.0808235635279,review:"",cluster_order:4,PC1:-18.3608498334,PC2:-12.1540299532,variable_PC1:-15.757772364,variable_PC2:12.5365910246,ratio_PC1:-8.85651048388,ratio_PC2:-10.4774846322},{id:"L06",group:"ExampleB",depth:101944,detected:695,median_r:0.893478591444,top10_fraction:0.108500745507,review:"",cluster_order:6,PC1:-1.76807644868,PC2:15.2372128846,variable_PC1:-3.02052862958,variable_PC2:-12.0464667816,ratio_PC1:-10.2033229553,ratio_PC2:2.30432641047},{id:"L07",group:"ExampleB",depth:48479,detected:703,median_r:0.890523892111,top10_fraction:0.0792920646053,review:"",cluster_order:5,PC1:-13.7351804188,PC2:-13.8538090615,variable_PC1:-10.7168909028,variable_PC2:13.2563821518,ratio_PC1:-3.35563396566,ratio_PC2:-7.89447887583},{id:"L08",group:"ExampleB",depth:101370,detected:705,median_r:0.893250178306,top10_fraction:0.107369044096,review:"",cluster_order:7,PC1:-1.75541686925,PC2:15.5850685833,variable_PC1:-3.17938320135,variable_PC2:-12.5973117345,ratio_PC1:-9.74534872342,ratio_PC2:3.5889673351},{id:"L09",group:"ExampleB",depth:102409,detected:695,median_r:0.896374008379,top10_fraction:0.106103955707,review:"",cluster_order:8,PC1:-3.31332764082,PC2:17.2972556168,variable_PC1:-5.06390507302,variable_PC2:-14.2850380962,ratio_PC1:-12.5239335548,ratio_PC2:5.14690277924},{id:"L10",group:"ExampleB",depth:48264,detected:685,median_r:0.880006722295,top10_fraction:0.0811370793967,review:"",cluster_order:2,PC1:-15.0579853112,PC2:-13.883604937,variable_PC1:-11.9895447533,variable_PC2:14.8111234143,ratio_PC1:-6.39892572234,ratio_PC2:-13.2723795381}],cor:[[1,0.8117171969,0.7207800093,0.7549822417,0.7639260436,0.7571499669,0.7413034845,0.739767661],[0.8117171969,1,0.8597608795,0.8906204465,0.8843750608,0.8932501783,0.8927360284,0.8564503326],[0.7207800093,0.8597608795,1,0.88653623,0.8905238921,0.8906945797,0.8963740084,0.8621437839],[0.7549822417,0.8906204465,0.88653623,1,0.9099871757,0.93953897,0.9247071388,0.8934785914],[0.7639260436,0.8843750608,0.8905238921,0.9099871757,1,0.9067482538,0.903482914,0.8800067223],[0.7571499669,0.8932501783,0.8906945797,0.93953897,0.9067482538,1,0.9411613298,0.8820087175],[0.7413034845,0.8927360284,0.8963740084,0.9247071388,0.903482914,0.9411613298,1,0.885358818],[0.739767661,0.8564503326,0.8621437839,0.8934785914,0.8800067223,0.8820087175,0.885358818,1]],merges:[[-6,-7,0.0588386702],[-4,1,0.06787694562],[-5,2,0.09326055215],[-3,3,0.1089678225],[-2,4,0.1158514813],[-8,5,0.1234255057],[-1,6,0.2443390566]]},rna_marked:{summary:{libraries:8,min_libraries:2,genes:719,pc1:0.309663313017,pc2:0.167722332125,depth_pc1_rho:0.714285714286,concentration_pc1_rho:0.880952380952,detection_pc1_rho:0.239525252383,ratio_concentration_rho:0.761904761905,family_pc1_fraction:null,median_pair_r:0.891077940012,common_genes:611,ratio_pc1:0.210559899728,ratio_pc2:0.182562917446,ratio_distance_rho:0.939244663383,variable_genes:500,variable_pc1:0.286590838698,variable_pc2:0.174051405729,pc_distance_rho:0.996168582375,review:3},rows:[{id:"L05",group:"ExampleB",depth:48278,detected:689,median_r:0.885542754334,top10_fraction:0.0808235635279,review:"",cluster_order:2,PC1:-11.6843144716,PC2:-15.3915511602,variable_PC1:-10.9955740742,variable_PC2:-15.0689028451,ratio_PC1:-8.62158411395,ratio_PC2:-13.6933829004},{id:"L06",group:"ExampleB",depth:101944,detected:695,median_r:0.909295821026,top10_fraction:0.108500745507,review:"depth / concentration",cluster_order:6,PC1:18.6605870988,PC2:4.57010678865,variable_PC1:17.5540483256,variable_PC2:4.45310699874,ratio_PC1:13.2968459339,ratio_PC2:8.06063259677},{id:"L07",group:"ExampleB",depth:48479,detected:703,median_r:0.902723147128,top10_fraction:0.0792920646053,review:"",cluster_order:4,PC1:-12.8736623051,PC2:-2.39984549065,variable_PC1:-12.3627553692,variable_PC2:-2.2416056743,ratio_PC1:-7.52382828381,ratio_PC2:-1.13165830454},{id:"L08",group:"ExampleB",depth:101370,detected:705,median_r:0.905919037673,top10_fraction:0.107369044096,review:"depth / concentration",cluster_order:7,PC1:19.0247848913,PC2:-0.681632442086,variable_PC1:17.8350153732,variable_PC2:-0.803594828287,ratio_PC1:15.8888000715,ratio_PC2:-1.05299640748},{id:"L09",group:"ExampleB",depth:102409,detected:695,median_r:0.901131612664,top10_fraction:0.106103955707,review:"depth / concentration",cluster_order:8,PC1:19.4622904055,PC2:-4.83334250857,variable_PC1:18.311473576,variable_PC2:-4.96450076147,ratio_PC1:13.0416412499,ratio_PC2:-9.4910534869},{id:"L10",group:"ExampleB",depth:48264,detected:685,median_r:0.882367268138,top10_fraction:0.0811370793967,review:"",cluster_order:1,PC1:-10.8857883959,PC2:22.7379864501,variable_PC1:-9.96372505774,variable_PC2:22.7541275984,ratio_PC1:-9.77031639975,ratio_PC2:19.6205987318},{id:"L11",group:"ExampleB",depth:48401,detected:699,median_r:0.901131612664,top10_fraction:0.0826015991405,review:"",cluster_order:5,PC1:-9.92795106349,PC2:6.17819628831,variable_PC1:-9.07313558053,variable_PC2:6.14010126986,ratio_PC1:-3.37137990632,ratio_PC2:7.16241105561},{id:"L12",group:"ExampleB",depth:47980,detected:690,median_r:0.886541411164,top10_fraction:0.0810962901209,review:"",cluster_order:3,PC1:-11.7759461594,PC2:-10.1799179255,variable_PC1:-11.3053471932,variable_PC2:-10.2687317579,ratio_PC1:-12.9401785515,ratio_PC2:-9.47455128484}],cor:[[1,0.8855427543,0.8892076535,0.88965901,0.8954784894,0.8628596945,0.8733801722,0.8707601018],[0.8855427543,1,0.909295821,0.9390244552,0.9240833189,0.8937870681,0.9197769315,0.8865414112],[0.8892076535,0.909295821,1,0.9059190377,0.9027231471,0.8812023035,0.902847002,0.8877777816],[0.88965901,0.9390244552,0.9059190377,1,0.940661082,0.8823672681,0.9136933765,0.8812805336],[0.8954784894,0.9240833189,0.9027231471,0.940661082,1,0.8856228258,0.9011316127,0.8983043616],[0.8628596945,0.8937870681,0.8812023035,0.8823672681,0.8856228258,1,0.89249687,0.8644401592],[0.8733801722,0.9197769315,0.902847002,0.9136933765,0.9011316127,0.89249687,1,0.8893242373],[0.8707601018,0.8865414112,0.8877777816,0.8812805336,0.8983043616,0.8644401592,0.8893242373,1]],merges:[[-4,-5,0.05933891801],[-2,1,0.06844611296],[-7,2,0.08846602645],[-3,3,0.09480374804],[-8,4,0.1113543349],[-1,5,0.1159953031],[-6,6,0.1196034015]]},overlap:{summary:{libraries:6,min_libraries:2,genes:719,pc1:0.388034426936,pc2:0.226076388023,depth_pc1_rho:-0.771428571429,concentration_pc1_rho:-0.714285714286,detection_pc1_rho:-0.376851173174,ratio_concentration_rho:-0.6,family_pc1_fraction:null,median_pair_r:0.893787068108,common_genes:626,ratio_pc1:0.278255316541,ratio_pc2:0.2395824669,ratio_distance_rho:0.960714285714,variable_genes:500,variable_pc1:0.367708696141,variable_pc2:0.234104143589,pc_distance_rho:1,review:0},rows:[{id:"L05",group:"ExampleB",depth:48278,detected:689,median_r:0.889207653504,top10_fraction:0.0808235635279,review:"",cluster_order:2,PC1:17.117925367,PC2:-18.2991486826,variable_PC1:16.4854177068,variable_PC2:-18.1180973707,ratio_PC1:12.2234808209,ratio_PC2:-18.4503869253},{id:"L06",group:"ExampleB",depth:101944,detected:695,median_r:0.909295821026,top10_fraction:0.108500745507,review:"",cluster_order:4,PC1:-15.8969265971,PC2:3.72941047157,variable_PC1:-15.1984924835,variable_PC2:3.64664963944,ratio_PC1:-10.5198849029,ratio_PC2:8.61760621142},{id:"L07",group:"ExampleB",depth:48479,detected:703,median_r:0.902723147128,top10_fraction:0.0792920646053,review:"",cluster_order:3,PC1:15.8033307648,PC2:-4.01702067785,variable_PC1:15.0454686414,variable_PC2:-3.80682787015,ratio_PC1:8.83104367215,ratio_PC2:-4.22634787458},{id:"L08",group:"ExampleB",depth:101370,detected:705,median_r:0.905919037673,top10_fraction:0.107369044096,review:"",cluster_order:5,PC1:-16.0179782753,PC2:-1.8747429413,variable_PC1:-15.1106657409,variable_PC2:-1.97163495078,ratio_PC1:-13.4629419441,ratio_PC2:-0.524016615584},{id:"L09",group:"ExampleB",depth:102409,detected:695,median_r:0.902723147128,top10_fraction:0.106103955707,review:"",cluster_order:6,PC1:-16.5618718263,PC2:-2.73039065799,variable_PC1:-15.7701584088,variable_PC2:-2.86907685302,ratio_PC1:-12.7727305715,ratio_PC2:-4.1259733926},{id:"L10",group:"ExampleB",depth:48264,detected:685,median_r:0.882367268138,top10_fraction:0.0811370793967,review:"",cluster_order:1,PC1:15.555520567,PC2:23.1918924882,variable_PC1:14.548430285,variable_PC2:23.1189874053,ratio_PC1:15.7010329255,ratio_PC2:18.7091185967}],cor:[[1,0.8855427543,0.8892076535,0.88965901,0.8954784894,0.8628596945],[0.8855427543,1,0.909295821,0.9390244552,0.9240833189,0.8937870681],[0.8892076535,0.909295821,1,0.9059190377,0.9027231471,0.8812023035],[0.88965901,0.9390244552,0.9059190377,1,0.940661082,0.8823672681],[0.8954784894,0.9240833189,0.9027231471,0.940661082,1,0.8856228258],[0.8628596945,0.8937870681,0.8812023035,0.8823672681,0.8856228258,1]],merges:[[-4,-5,0.05933891801],[-2,1,0.06844611296],[-3,2,0.09402066472],[-1,3,0.1100280232],[-6,4,0.118832168]]}};
+const el=id=>document.getElementById(id), pct=x=>(100*x).toFixed(1)+'%', fmt=x=>x.toLocaleString('en-US');
+const titles={all:'All libraries',training:'Training subset',rna_marked:'Workbook candidates',overlap:'Overlap'};
+const colors={PR:'#e95c00',WTSI:'#6d32c7',ExampleA:'#e95c00',ExampleB:'#6d32c7'};
+let view='all', chosen='', pair=null;
+const svg=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}">${body}</svg>`;
+const text=(x,y,str,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}">${str}</text>`;
+function scatter(rows,x,y,xlab,ylab){
+ const range=f=>{const a=rows.map(f),lo=Math.min(...a),hi=Math.max(...a),pad=(hi-lo||1)*.09;return [lo-pad,hi+pad]};
+ let [x0,x1]=range(x),[y0,y1]=range(y);
+ if(ylab.startsWith('Top 10')){if(xlab.startsWith('Library'))x0=0;y0=0;y1=Math.min(100,y1)}
+ const px=d=>70+445*(x(d)-x0)/(x1-x0),py=d=>275-245*(y(d)-y0)/(y1-y0);
+ let s='';
+ for(let i=0;i<=4;i++){
+  const xx=70+i*445/4, yy=275-i*245/4;
+  s+=`<path d="M${xx} 30V275M70 ${yy}H515" stroke="#deebea"/>`;
+  const label=n=>Number(n.toPrecision(3)).toLocaleString('en-US',{maximumSignificantDigits:3});
+  s+=text(xx,294,label(x0+i*(x1-x0)/4))+text(62,yy+4,label(y0+i*(y1-y0)/4),'end');
+ }
+ s+=text(290,320,xlab)+text(70,17,ylab,'start');
+ for(const d of [...rows].sort((a,b)=>(a.id===chosen)-(b.id===chosen))){
+  const active=d.id===chosen;
+  s+=`<circle data-id="${d.id}" cx="${px(d)}" cy="${py(d)}" r="${active?7:5}" stroke="${active?'#132f39':'white'}" stroke-width="${active?3:1}" fill="${colors[d.group]||'#67669b'}"><title>${d.id} / ${d.group}</title></circle>`;
+  if(active)s+=text(px(d),py(d)-12,d.id);
+ }
+ return svg(550,338,s);
+}
+function heat(o){
+ const a=o.rows,n=a.length,step=392/n,positions=a.map(d=>102+(d.cluster_order-.5)*step);
+ const min=Math.min(...o.cor.flat()),nodes=positions.map(y=>[94,y]);
+ let s='',peak=Math.max(...o.merges.map(m=>m[2]),1e-8);
+ const node=k=>k<0?nodes[-k-1]:nodes[n+k-1];
+ for(const [l,r,h] of o.merges){
+  const [x1,y1]=node(l),[x2,y2]=node(r),x=94-h/peak*86;
+  nodes.push([x,(y1+y2)/2]);s+=`<path d="M${x1} ${y1}H${x}V${y2}H${x2}" stroke="#57747c" fill="none"/>`;
+ }
+ const fill=r=>`hsl(178,60%,${96-74*(r-min)/(1-min||1)}%)`;
+ for(let i=0;i<n;i++){
+  const pos=positions[i],id=a[i].id;
+  for(let j=0;j<n;j++){
+   const r=o.cor[i][j],title=id+' / '+a[j].id+'   r = '+r.toFixed(3);
+   s+=`<rect class="cell" data-id="${id}" data-pair="${title}" x="${positions[j]-step/2}" y="${pos-step/2}" width="${step+.15}" height="${step+.15}" fill="${fill(r)}"><title>${title}</title></rect>`;
+  }
+  if(id===chosen||n<26||(a[i].cluster_order%4===0 && Math.abs(pos-positions[a.findIndex(d=>d.id===chosen)])>14))s+=text(501,pos+4,id,'start')+`<text transform="translate(${pos+4},94) rotate(-90)">${id}</text>`;
+ }
+ const q=positions[a.findIndex(d=>d.id===chosen)]-step/2;
+ s+=`<path d="M102 ${q}h392v${step}h-392Z M${q} 102v392h${step}v-392Z" stroke="#da682b" stroke-width="1.6" pointer-events="none" fill="none"/>`;
+ for(let i=0;i<100;i++)s+=`<rect x="${106+i*3}" y="25" width="3.2" height="10" fill="${fill(min+(1-min)*i/99)}"/>`;
+ return svg(550,510,s+text(97,35,min.toFixed(2),'end')+text(415,35,'1.00  Pearson r','start'));
+}
+function draw(){
+ const o=data[view],a=o.rows,b=o.summary;
+ if(!a.some(d=>d.id===chosen))chosen=a[0].id;
+ const d=a.find(z=>z.id===chosen);
+ el('views').innerHTML=Object.keys(data).map(k=>`<button data-view="${k}" aria-pressed="${view===k}">${titles[k]} (${data[k].rows.length})</button>`).join('');
+ el('stats').innerHTML=[['Libraries',a.length],['Filtered genes',fmt(b.genes)],['Median pairwise r',b.median_pair_r.toFixed(3)],['Flagged for review',b.review]].map(([label,val])=>`<div>${label}<strong>${val}</strong></div>`).join('');
+ el('library').innerHTML=a.map(r=>`<option ${r.id===chosen?'selected':''}>${r.id}</option>`).join('');
+ el('detail').textContent=`${d.group}   /   ${fmt(d.depth)} counts   /   ${fmt(d.detected)} detected   /   ${pct(d.top10_fraction)} in top 10   /   ${d.review||'No flags'}`;
+ el('method').options[2].disabled=b.ratio_pc1===null;
+ el('method').options[1].text='Top '+b.variable_genes+' by variance';
+ if(el('method').selectedOptions[0].disabled)el('method').value='';
+ const m=el('method').value;
+ el('pc').innerHTML=scatter(a,r=>r[m+'PC1'],r=>r[m+'PC2'],'PC1  /  '+pct(b[m+'pc1']),'PC2  /  '+pct(b[m+'pc2']));
+ el('legend').innerHTML=[...new Set(a.map(r=>r.group))].map(g=>`<b style="color:${colors[g]}">&#9679; ${g}</b>`).join('')+'<span>Header family</span>';
+ const rho=m==='ratio_'?b.ratio_distance_rho:b.pc_distance_rho;
+ el('sensitivity').textContent=m?'Rank correlation of 2D distances with the filtered PCA: '+(rho===null?'unavailable':rho.toFixed(3))+'.':'Genes reach 1 CPM in at least '+b.min_libraries+' libraries. PCA uses centred log2(1 + CPM).';
+ const deep=Math.max(...a.map(r=>r.depth))>=1e6;
+ const depth=el('compositionAxis').value==='depth';
+ el('composition').innerHTML=scatter(a,r=>depth?r.depth/(deep?1e6:1):r.PC1,r=>r.top10_fraction*100,depth?(deep?'Library counts (millions)':'Library counts'):'PC1 from filtered genes','Top 10 share (%)');
+ const rhoShare=b.concentration_pc1_rho;
+ el('depth').textContent=(depth?'Detected genes range from '+fmt(Math.min(...a.map(r=>r.detected)))+' to '+fmt(Math.max(...a.map(r=>r.detected)))+'. Depth uses all genes before filtering.':'Spearman correlation between filtered PC1 and top 10 share: '+(rhoShare===null?'unavailable':rhoShare.toFixed(3))+'.')+' Select a point to inspect that library across views.';
+ el('heat').innerHTML=heat(o);el('pairinfo').textContent=pair||'Darker cells indicate stronger correlation. The scale adapts to each view.';
+ el('records').innerHTML=[...a].sort((a,b)=>Boolean(b.review)-Boolean(a.review)).map(r=>`<tr data-id="${r.id}" class="${r.id===chosen?'active':''}"><td>${r.id}</td><td>${fmt(r.depth)}</td><td>${fmt(r.detected)}</td><td>${pct(r.top10_fraction)}</td><td>${r.median_r.toFixed(3)}</td><td>${r.review||'&mdash;'}</td></tr>`).join('');
+}
+document.addEventListener('click',e=>{
+ const target=e.target.closest('[data-view],[data-id]');if(!target)return;
+ if(target.dataset.view)view=target.dataset.view;
+ if(target.dataset.id)chosen=target.dataset.id;
+ pair=target.dataset.pair;draw();
+});
+el('compositionAxis').onchange=draw;el('method').onchange=draw;el('library').onchange=e=>{chosen=e.target.value;pair=null;draw()};draw();
+</script><script>// The figures redraw when a library set changes. Preserve keyboard focus.
+(()=>{
+  const q=s=>document.querySelector(s);
+  function wire(){
+    for(const el of document.querySelectorAll('circle[data-id],g[data-bar],.cell[data-pair]')){
+      el.setAttribute('role','button');
+      el.setAttribute('aria-label',el.querySelector('title').textContent);
+      el.setAttribute('tabindex',el.hasAttribute('data-pair')?'-1':'0');
+    }
+    const first=q('.cell[data-pair]');
+    if(first)first.setAttribute('tabindex','0');
+    for(const box of document.querySelectorAll('.scroll,#pc,#composition,#heat')){
+      box.tabIndex=0;
+    }
+  }
+  document.addEventListener('keydown',e=>{
+    const t=e.target;
+    if(!t.matches('svg [role=button]'))return;
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}));return}
+    if(!t.hasAttribute('data-pair'))return;
+    const cells=[...document.querySelectorAll('.cell[data-pair]')].sort((a,b)=>a.y.baseVal.value-b.y.baseVal.value||a.x.baseVal.value-b.x.baseVal.value);
+    const n=Math.sqrt(cells.length);
+    const jump={ArrowLeft:-1,ArrowRight:1,ArrowUp:-n,ArrowDown:n}[e.key];
+    if(jump){
+      e.preventDefault();
+      const next=cells[cells.indexOf(t)+jump];
+      if(next){t.tabIndex=-1;next.tabIndex=0;next.focus()}
+    }
+  });
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-view],[data-set],svg [role=button]');
+    if(!t)return;
+    const parent=t.closest('[id]');
+    const selector=t.hasAttribute('data-pair')?'[data-pair]':t.tagName==='circle'?'circle[data-id]':t.hasAttribute('data-view')?'[data-view]':'[data-set]';
+    const i=[...parent.querySelectorAll(selector)].indexOf(t);
+    queueMicrotask(()=>{
+      wire();
+      if(!t.isConnected&&i>=0){
+        const replacement=t.tagName==='circle'
+          ?[...parent.querySelectorAll(selector)].find(c=>c.dataset.id===t.dataset.id)
+          :parent.querySelectorAll(selector)[i];
+        if(replacement)replacement.focus({preventScroll:true});
+      }
+    });
+  },true);
+  document.addEventListener('change',wire);
+  wire();
+})();</script></html>

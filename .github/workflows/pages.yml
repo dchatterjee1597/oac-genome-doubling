@@ -1,0 +1,41 @@
+name: Approved Pages release
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full SHA of the approved main commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && inputs.revision == github.sha && vars.APPROVED_PAGES_SHA == github.sha
+    uses: ./.github/workflows/checks.yml
+  package:
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify the exact site and repository inventory
+        run: python3 -B publication/release.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,5 @@
+Chromosome,Start,End,Num_Probes,Segment_Mean
+1,10,30,2,0.25
+1,40,40,1,-0.5
+1,80,80,1,0.25
+2,12,21,2,0.25
