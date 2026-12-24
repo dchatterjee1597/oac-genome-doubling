@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OAC | Transcriptome explorer</title>
+<title>OAC | RNA explorer</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f5f1;color:#14323b;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -66,23 +66,23 @@ h1{font-size:32px}
 .statistics strong{font-size:22px}
 }</style>
 <header><div class="wrap"><nav class="toplinks"><a href="index.html">← Study slides</a><a href="genes.html">Gene explorer →</a></nav><small>OAC organoids &nbsp; / &nbsp; RNA sequencing &nbsp; / &nbsp; Synthetic example</small>
-<h1>Transcriptome explorer</h1>
-<p>Choose a library or select a dot. Find the same library in both plots. Change the gene set to see which neighbours stay close. Use arrow keys inside the similarity grid and Enter to compare a pair.</p><p><strong>Fictional data.</strong> These are practice results. Scroll across wide plots and tables.</p></div></header>
+<h1>RNA explorer</h1>
+<p>Which libraries stay close together when you change the genes in the comparison? Select a dot to follow one library across both plots. In the similarity grid, use the arrow keys and press Enter to compare a pair.</p><p><strong>Fictional data.</strong> The examples use invented libraries. You can scroll across wide plots and tables.</p></div></header>
 <main>
 <nav id="views" aria-label="Library sets"></nav>
 <div class="statistics" id="stats"></div>
 <div class="detail"><label>Inspect &nbsp; <select id="library"></select></label><span id="detail" aria-live="polite"></span></div>
 <div class="pair">
-<section><div class="row"><h2>Expression structure</h2><select aria-label="PCA method" id="method">
+<section><div class="row"><h2>Which libraries look alike?</h2><select aria-label="PCA method" id="method">
 <option value="">Filtered genes</option><option value="variable_">Most variable genes</option><option value="ratio_">Median ratios</option></select></div>
 <div id="pc"></div><div class="key" id="legend"></div><p id="sensitivity"></p></section>
 <section><div class="row"><h2>Library composition</h2><select id="compositionAxis" aria-label="Composition comparison"><option value="pc">Filtered PC1</option><option value="depth">Library depth</option></select></div>
 <div id="composition"></div><p id="depth"></p></section>
 </div>
 <div class="pair">
-<section><h2>Sample similarity</h2><p>Average-linkage clustering of filtered log expression. Select a cell for a pair.</p><div id="heat"></div>
+<section><h2>Sample similarity</h2><p>Select a cell to compare two libraries. Neighbouring rows group similar expression profiles.</p><div id="heat"></div>
 <p id="pairinfo" aria-live="polite"></p></section>
-<section><h2>Review queue</h2><p>Flags appear first. No library is excluded. IDs follow count matrix order.</p>
+<section><h2>Review queue</h2><p>Libraries marked for review appear first. The plots include every library in the selected set.</p>
 <div class="scroll"><table><thead><tr><th>ID</th><th>Counts</th><th>Detected</th><th>Top 10</th><th>Median r</th><th>Flags</th></tr></thead><tbody id="records"></tbody></table></div>
 <p>Flags use a three-MAD screen within this view for unusual log depth, low detection, high concentration or low median correlation.</p></section>
 </div>

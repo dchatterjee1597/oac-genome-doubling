@@ -1,66 +1,58 @@
-# Whole-genome doubling in oesophageal adenocarcinoma
+# Whole-genome doubling in oesophageal adenocarcinoma organoids
 
-**If a tumour cell doubles its DNA, does it change which genes it uses most?** This study follows that question from DNA measurements in patient-derived organoids to the RNA patterns that might help explain how these cells divide.
+**When a tumour cell doubles its genome, does it change the balance of RNA it produces?** In our MSc group study, we explored this question in organoids, three-dimensional cultures grown from patients’ tumours. Their DNA offers clues to whether the genome doubled, while their RNA tells us which genes are active and how much each contributes to the total.
 
-## [Download the master presentation · 42 slides (PDF)](https://dchatterjee1597.github.io/oac-genome-doubling/slides.pdf)
+[Open the interactive presentation](https://dchatterjee1597.github.io/oac-genome-doubling/) · [Download the 42 slides](https://dchatterjee1597.github.io/oac-genome-doubling/slides.pdf) · [Read the thesis](https://dchatterjee1597.github.io/oac-genome-doubling/report.pdf)
 
-[Interactive presentation](https://dchatterjee1597.github.io/oac-genome-doubling/) · [Thesis (PDF)](https://dchatterjee1597.github.io/oac-genome-doubling/report.pdf) · [Presentation guide](docs/portfolio.md)
+## What ten genes revealed
 
-### A five-minute tour
+Of the 49 RNA sequencing libraries, one stood out. It contained 229.9 million counts, more than any other library, yet **ten genes accounted for 90.9% of them**. That left less than a tenth of the total for thousands of other genes. Even a gene producing the same amount of RNA could look less abundant simply because its share of the total had shrunk.
 
-| Start here | What to look for |
+That observation helped explain a pattern across the whole collection. The main pattern of variation across the 49 libraries closely tracked the share of counts in each library’s ten most abundant genes (Spearman’s ρ = 0.919). When we gave those abundant genes less influence over how we compared libraries, the share of variation captured by that pattern fell from **46.8% to 22.1%**.
+
+## From gene expression to cell division
+
+The original study compared organoids with and without evidence of whole-genome doubling. For this portfolio, I returned to the genes it highlighted to ask how widely each appeared across the 49 libraries. Two genes involved in ciliary movement peaked in the same library. Three others, **CDKN1A, DACT1 and FHL1**, each reached the study’s expression threshold in at least ten libraries and shared a role in controlling when cells begin copying DNA.
+
+Those three genes accounted for the leading results in a survey of 5,407 biological processes. The strongest result was exploratory (adjusted p = 0.229). It suggests a question we could answer by observing the cells directly. **Do organoids with evidence of genome doubling differ in the proportion of cells entering DNA synthesis?**
+
+## A five-minute tour
+
+| In the presentation | What to try |
 | --- | --- |
-| [Slide 5 · Main findings](https://dchatterjee1597.github.io/oac-genome-doubling/#/4) | Why the strongest pattern in the RNA data cannot yet be attributed to genome doubling. |
-| [Slide 15 · Try the slider](https://dchatterjee1597.github.io/oac-genome-doubling/#/14) | Keep one gene’s count fixed and change the total. Its relative abundance can fall by half. |
-| [Slide 27 · Change the threshold](https://dchatterjee1597.github.io/oac-genome-doubling/#/26) | See how often each candidate gene reaches a measurable level across 49 libraries. |
-| [Slide 33 · Trace the genes](https://dchatterjee1597.github.io/oac-genome-doubling/#/32) | Select CDKN1A, DACT1 or FHL1. Each links to the same three cell-cycle processes. |
-| [Slide 39 · Next experiment](https://dchatterjee1597.github.io/oac-genome-doubling/#/38) | How measuring entry into DNA synthesis could test this hypothesis. |
+| [Slide 15 · A fixed count](https://dchatterjee1597.github.io/oac-genome-doubling/#/14) | Double the library total and watch one gene’s share fall by half. |
+| [Slide 22 · Comparing libraries](https://dchatterjee1597.github.io/oac-genome-doubling/#/21) | Switch between four sets of libraries to see how the choice of genes changes the picture. |
+| [Slide 27 · Candidate genes](https://dchatterjee1597.github.io/oac-genome-doubling/#/26) | Move the minimum from ten libraries to 49. Which gene still reaches one count per million? |
+| [Slide 33 · Cell-cycle control](https://dchatterjee1597.github.io/oac-genome-doubling/#/32) | Select a gene to trace its links to the three leading processes. |
+| [Slide 38 · The next experiment](https://dchatterjee1597.github.io/oac-genome-doubling/#/37) | See how measuring the protein p21 alongside DNA synthesis could test the hypothesis. |
 
-Open the HTML pages from a local copy of [site](https://dchatterjee1597.github.io/oac-genome-doubling/) in your browser. GitHub’s file viewer shows HTML source. The presentation opens in reading mode on small screens. **Explore** opens the demonstrations.
+On small screens the presentation opens in reading mode. Choose **Explore** for the browser tools or **Notes** for the reasoning and sources behind a slide.
 
-## Try the analysis in a browser
+## Try the methods with fictional data
 
-The following examples use **fictional data** and run offline without installing R. Their numbers illustrate the methods and differ from the study findings.
+Both explorers run in your browser. They use the same fictional libraries, so you can follow a library from one view to the other while the patient data stay private.
 
 | [RNA explorer](https://dchatterjee1597.github.io/oac-genome-doubling/rna.html) | [Gene explorer](https://dchatterjee1597.github.io/oac-genome-doubling/genes.html) |
 | --- | --- |
-| [![Example RNA profiles and library composition](publication/rna-preview.png)](https://dchatterjee1597.github.io/oac-genome-doubling/rna.html) | [![Expression of an example gene across fictional libraries](publication/genes-preview.png)](https://dchatterjee1597.github.io/oac-genome-doubling/genes.html) |
-| Select a dot and follow that library through the plots. Change the gene selection and compare its neighbours. | Choose a gene and switch from counts to counts per million. Find the processes that share that gene. |
+| [![Expression profiles of fictional RNA libraries](publication/rna-preview.png)](https://dchatterjee1597.github.io/oac-genome-doubling/rna.html) | [![Example gene expression across fictional libraries](publication/genes-preview.png)](https://dchatterjee1597.github.io/oac-genome-doubling/genes.html) |
+| Select a dot and change the gene set. Which libraries remain close together? | Pick a gene and switch from raw counts to counts per million. Does the same library still stand out? |
 
-## What the organoid data showed
+## How the study fits together
 
-Across 49 RNA libraries, the strongest pattern of variation closely tracked the share of counts in the ten most abundant genes (Spearman ρ = 0.919). Changing how the analysis adjusted for library size reduced the variation captured by that pattern from **46.8% to 22.1%**.
+The DNA analysis reconstructed all 2,735 intervals in the original reference table. On the RNA side, counts for 41 genes identified 25 libraries in the training data, with all 1,025 values matching exactly. Nine of the 23 workbook records marked for RNA analysis carried definite genome-doubling classifications. I therefore used the original study’s reported estimates for the group comparison and examined library composition independently across all 49 libraries.
 
-Three genes linked to cell-cycle control recur across the leading biological processes. None of the 5,407 processes passed the 0.05 threshold after correction for multiple testing. The closest result across six overlapping analyses was 0.0626. Incomplete specimen assignments leave the association with whole-genome doubling unresolved.
+The [RNA analysis](docs/transcriptome.md) explains how the library comparisons work. The [gene analysis](docs/biology.md) follows the 46 protein-coding candidates and shows how the results change under six selection rules.
 
-![Minimum adjusted p in each of six study analyses](publication/enrichment.svg)
+## Run the example locally
 
-## Run the example
-
-From the project root, use a standard R installation. No package downloads, network connection or patient data are needed.
+With base R installed, run these commands from the repository root.
 
 ```sh
 Rscript --vanilla scripts/demo.R
 Rscript --vanilla tests/run.R
 ```
 
-On Windows with R 4.5.2 installed in its usual location, use `.\scripts\run.ps1 demo` and `.\scripts\run.ps1 test`. The example writes to `results/demo/`. Open `validation.csv` for the checks and `benchmark_segments.csv` for the reconstructed intervals.
-
-The fictional example contains two separate regions with the same copy-number signal. Grouping by signal alone would collapse them. The reconstruction preserves both regions and splits again at the chromosome boundary.
-
-The demo builds both browser tools under `results/demo/`. See the [RNA analysis](docs/transcriptome.md) and [candidate gene analysis](docs/biology.md) for the full methods and study findings.
-
-## What the local archive supports
-
-| Evidence | Finding | Limit |
-| --- | --- | --- |
-| One archived segment table | All 2,735 rows matched across five fields | Validates probe aggregation for one profile |
-| A second probe file | 378 autosomal segments reconstructed | No saved table for comparison |
-| 60,623 genes across 49 count libraries | 41 genes across 25 training columns matched the raw counts in all 1,025 cells | The training subset does not establish the final study cohort |
-| 60 exported DESeq2 rows | 46 were annotated as protein coding, 8 as long non-coding RNA and 6 as pseudogenes | The export was capped at 60 rows |
-| Sample workbook | 9 of 23 RNA-marked records carry definite WGD calls | The reported 11 versus 9 comparison remains unresolved |
-
-These findings come from a local run on the original archive. The example tests the same R functions with invented values. The enrichment analysis uses the surviving export. Neither the original differential-expression model nor a WGD classifier has been refitted.
+The example writes the tables and both explorers to `results/demo/`. Start with `validation.csv` to see the checks. On Windows with R 4.5.2 in its usual location, you can also use `.\scripts\run.ps1 demo` and `.\scripts\run.ps1 test`.
 
 ## Methods and study records
 
