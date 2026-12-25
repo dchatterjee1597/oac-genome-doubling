@@ -8,7 +8,7 @@
 
 Of the 49 RNA sequencing libraries, one stood out. It contained 229.9 million counts, more than any other library, yet **ten genes accounted for 90.9% of them**. That left less than a tenth of the total for thousands of other genes. Even a gene producing the same amount of RNA could look less abundant simply because its share of the total had shrunk.
 
-That observation helped explain a pattern across the whole collection. The main pattern of variation across the 49 libraries closely tracked the share of counts in each library’s ten most abundant genes (Spearman’s ρ = 0.919). When we gave those abundant genes less influence over how we compared libraries, the share of variation captured by that pattern fell from **46.8% to 22.1%**.
+Was that library an isolated case? Across all 49 libraries, the strongest pattern of variation in gene expression closely tracked the share of counts in each library’s ten most abundant genes (Spearman’s ρ = 0.919). When we used the behaviour of a typical gene to adjust for library size, the share of variation captured by that pattern fell from **46.8% to 22.1%**.
 
 ## From gene expression to cell division
 
